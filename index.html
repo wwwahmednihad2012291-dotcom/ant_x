@@ -3,74 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>مغامرة النملة والعنكبوت - 3D</title>
+  <title>مغامرة النملة والعنكبوت</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
+    html, body {
       margin: 0;
-      padding: 10px;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
       font-family: system-ui, Tahoma, Arial, sans-serif;
       background: #070b14;
       color: #f8fafc;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
     }
-    .shell {
+
+    .screen {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+    .screen.active { display: block; }
+
+    /* القائمة الرئيسية */
+    .menu-wrap {
       width: 100%;
-      max-width: 860px;
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 20px;
-      padding: 14px;
-      box-shadow: 0 20px 55px rgba(0,0,0,0.65);
+      height: 100%;
+      overflow-y: auto;
+      padding: 20px;
+      background: radial-gradient(circle at top, #132038, #070b14 70%);
     }
-    .header {
+    .menu-container { max-width: 960px; margin: 0 auto; }
+    .top-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      background: #0b101b;
-      padding: 12px 16px;
-      border-radius: 14px;
-      border: 1px solid #1f2937;
-      margin-bottom: 12px;
-    }
-    .title { font-size: 18px; font-weight: 900; color: #38bdf8; }
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 800; font-size: 13px; }
-    .badge {
-      background: #1e293b;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid #334155;
-    }
-    .food-badge { color: #fbbf24; }
-    .hearts-badge { color: #f472b6; }
-
-    .screen { display: none; }
-    .screen.active { display: block; }
-
-    .menu-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 12px;
-      margin-top: 10px;
-    }
-    .world-card {
-      background: #0b101b;
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid #263248;
       border-radius: 16px;
-      padding: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .brand { font-size: 20px; font-weight: 900; color: #38bdf8; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 800; font-size: 13px; }
+    .pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+
+    .worlds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .w-card {
+      background: rgba(11, 16, 27, 0.92);
+      border: 1px solid #263248;
+      border-radius: 18px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
     }
-    .world-card.locked { opacity: 0.65; border-color: #334155; }
-    .world-card h3 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
-    .world-card p { margin: 0; font-size: 12.5px; color: #cbd5e1; line-height: 1.6; }
+    .w-card h3 { margin: 0 0 8px; font-size: 18px; }
+    .w-card p { margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.65; }
 
     button {
       border: none;
@@ -80,124 +81,144 @@
       font-size: 14px;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.08s ease, opacity 0.2s ease;
     }
     button:active { transform: scale(0.97); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .btn-primary { background: #22c55e; color: #052e16; }
-    .btn-secondary { background: #38bdf8; color: #082f49; }
-    .btn-shop { background: #f59e0b; color: #1c1917; }
-    .btn-ghost { background: #334155; color: #f8fafc; }
-    .btn-active { background: #a855f7; color: #ffffff; }
+    .btn-go { background: #22c55e; color: #052e16; }
+    .btn-blue { background: #38bdf8; color: #082f49; }
+    .btn-gold { background: #f59e0b; color: #1c1917; }
+    .btn-gray { background: #334155; color: #f8fafc; }
+    .btn-purple { background: #a855f7; color: #ffffff; }
 
-    .hud {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    /* شاشة اللعب بملء الشاشة */
+    #gameCanvas {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .corner-hud {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(9, 14, 26, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.75;
+      backdrop-filter: blur(4px);
+    }
+    .corner-hud .hud-food { color: #fbbf24; }
+    .corner-hud .hud-speed { color: #38bdf8; }
+    .corner-hud .hud-steps { color: #4ade80; }
+    .corner-hud .hud-hearts { color: #fb7185; }
+
+    .top-left-actions {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      display: flex;
       gap: 8px;
-      margin-bottom: 10px;
     }
-    .hud-box {
-      background: #0b101b;
-      border: 1px solid #1f2937;
-      border-radius: 10px;
-      padding: 8px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .hud-box span { display: block; font-size: 15px; color: #38bdf8; margin-top: 2px; }
 
-    .stage-wrap {
-      position: relative;
-      width: 100%;
-      height: 360px;
-      background: #070d18;
-      border: 2px solid #263248;
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    canvas { width: 100%; height: 100%; display: block; }
-
-    .banner {
-      position: absolute;
-      top: 10px;
+    .world-tag {
+      position: fixed;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid #38bdf8;
-      color: #f8fafc;
-      padding: 6px 14px;
+      z-index: 9;
+      background: rgba(9, 14, 26, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 999px;
-      font-size: 12.5px;
+      padding: 6px 14px;
+      font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
-      max-width: 96%;
+      max-width: 55vw;
       overflow: hidden;
       text-overflow: ellipsis;
-      z-index: 5;
     }
 
-    /* هدف أخضر في الثلث الثاني للعالم الثالث */
-    .green-target {
+    .touch-pad {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    .pad-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .pad-btn {
+      padding: 14px 18px;
+      font-size: 15px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .green-btn {
       display: none;
-      position: absolute;
+      position: fixed;
+      top: 45%;
+      left: 50%;
       transform: translate(-50%, -50%);
-      background: rgba(34, 197, 94, 0.92);
-      border: 3px solid #bbf7d0;
+      z-index: 20;
+      background: #22c55e;
       color: #052e16;
-      border-radius: 16px;
-      padding: 12px 18px;
+      border: 3px solid #dcfce7;
+      border-radius: 18px;
+      padding: 16px 24px;
+      font-size: 16px;
       font-weight: 900;
-      font-size: 14px;
-      z-index: 12;
-      box-shadow: 0 0 24px rgba(34, 197, 94, 0.75);
-      text-align: center;
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.8);
     }
-    .green-target.show { display: block; }
+    .green-btn.show { display: block; }
 
-    .modal {
+    .overlay-modal {
       display: none;
-      position: absolute;
+      position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.9);
-      z-index: 25;
-      flex-direction: column;
+      z-index: 30;
+      background: rgba(2, 6, 23, 0.88);
       align-items: center;
       justify-content: center;
       padding: 18px;
       text-align: center;
     }
-    .modal.show { display: flex; }
-    .modal-card {
+    .overlay-modal.show { display: flex; }
+    .modal-box {
       background: #111827;
       border: 1px solid #334155;
-      border-radius: 18px;
-      padding: 20px;
-      max-width: 460px;
+      border-radius: 20px;
+      padding: 22px;
+      max-width: 440px;
       width: 100%;
     }
-    .modal-scene { font-size: 40px; margin-bottom: 6px; }
-    .modal-card h2 { margin: 0 0 8px; font-size: 21px; }
-    .modal-card p { margin: 0 0 16px; color: #e2e8f0; line-height: 1.7; font-size: 13.5px; }
-    .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .ctrl-btn { padding: 13px 8px; font-size: 14px; }
+    .modal-box h2 { margin: 0 0 8px; font-size: 22px; }
+    .modal-box p { margin: 0 0 16px; color: #e2e8f0; line-height: 1.7; font-size: 14px; }
+    .modal-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
     .shop-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 12px;
-      margin-top: 12px;
+      margin-top: 14px;
     }
-    .shop-card {
-      background: #0b101b;
+    .s-card {
+      background: rgba(11, 16, 27, 0.92);
       border: 1px solid #263248;
       border-radius: 14px;
       padding: 14px;
@@ -206,112 +227,134 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .shop-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; }
-    .price-tag { background: #1e293b; color: #fde68a; padding: 4px 10px; border-radius: 999px; font-size: 12px; }
-    .shop-desc { margin: 0; font-size: 12px; color: #cbd5e1; line-height: 1.5; }
-    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
-    .toast { font-size: 13px; font-weight: 700; color: #38bdf8; min-height: 20px; }
+    .s-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; }
+    .s-price { background: #1e293b; color: #fde68a; padding: 3px 10px; border-radius: 999px; font-size: 12px; }
+    .s-desc { margin: 0; font-size: 12px; color: #cbd5e1; line-height: 1.5; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="header">
-      <div class="title">🐜 مغامرة النملة والعنكبوت 3D</div>
-      <div class="badges">
-        <div class="badge food-badge">🍖 الأكل المحفوظ: <span id="globalFood">0</span></div>
-        <div class="badge hearts-badge" id="globalHearts">💔 قلوب عادية</div>
-      </div>
-    </div>
-
-    <!-- القائمة الرئيسية -->
-    <section id="menuScreen" class="screen active">
-      <p style="margin:0; color:#cbd5e1; font-size:13.5px; line-height:1.7;">
-        اختم العوالم بالترتيب حتى تفتح اللي بعدها! الأكل المجموع ينحفظ دائماً حتى لو متت.
-        (الكيبورد: <strong>يسار/يمين A-D</strong> لتغيير الطريق، <strong>فوق W/Space</strong> للقفز، <strong>تحت S</strong> للتدنك).
-      </p>
-      <div class="menu-grid" id="worldsGrid"></div>
-
-      <div class="footer-bar">
-        <button class="btn-shop" onclick="openShop()">🛒 فتح المتجر</button>
-        <button class="btn-ghost" onclick="resetSave()">🗑️ تصفير الحفظ</button>
-      </div>
-    </section>
-
-    <!-- شاشة اللعب -->
-    <section id="gameScreen" class="screen">
-      <div class="hud">
-        <div class="hud-box">الخطوات<span id="hudSteps">0</span></div>
-        <div class="hud-box">السرعة/ثانية<span id="hudSpeed">10</span></div>
-        <div class="hud-box">الأكل المحفوظ<span id="hudFood">0</span></div>
-        <div class="hud-box">المهمة / الحالة<span id="hudExtra">-</span></div>
-      </div>
-
-      <div class="stage-wrap" id="stageWrap">
-        <div class="banner" id="stageBanner">جاهز!</div>
-        <canvas id="gameCanvas" width="820" height="360"></canvas>
-
-        <!-- نافذة خضراء بنملة للضغط خلال ثانيتين في الثلث الثاني -->
-        <button class="green-target" id="greenTarget" onclick="hitGreenAnt()">
-          🟢 🐜 دوس على النملة! (<span id="greenTimer">2.0</span>s)
-        </button>
-
-        <!-- نافذة المشاهد (فوز / خسارة 3D) -->
-        <div class="modal" id="endModal">
-          <div class="modal-card">
-            <div class="modal-scene" id="modalScene">🕷️</div>
-            <h2 id="modalTitle">المشهد</h2>
-            <p id="modalDesc">الوصف</p>
-            <div class="modal-actions">
-              <button class="btn-primary" onclick="restartWorld()">إعادة المحاولة</button>
-              <button class="btn-shop" onclick="openShop()">المتجر</button>
-              <button class="btn-ghost" onclick="goMenu()">القائمة الرئيسية</button>
-            </div>
+  <!-- القائمة الرئيسية -->
+  <section id="menuScreen" class="screen active">
+    <div class="menu-wrap">
+      <div class="menu-container">
+        <div class="top-bar">
+          <div class="brand">🐜 مغامرة النملة والعنكبوت</div>
+          <div class="pill-row">
+            <div class="pill" style="color:#fbbf24;">🍖 الأكل: <span id="menuFood">0</span></div>
+            <div class="pill" style="color:#fb7185;" id="menuHeartsMode">💔 قلوب عادية</div>
           </div>
         </div>
-      </div>
 
-      <div class="controls">
-        <button class="btn-secondary ctrl-btn" onclick="moveLane(-1)">⬅️ طريق يسار</button>
-        <button class="btn-secondary ctrl-btn" onclick="moveLane(1)">طريق يمين ➡️</button>
-        <button class="btn-primary ctrl-btn" onpointerdown="triggerJump()">⬆️ قفز</button>
-        <button class="btn-primary ctrl-btn" onpointerdown="setDuck(true)" onpointerup="setDuck(false)" onpointerleave="setDuck(false)">⬇️ تدنك</button>
-      </div>
-    </section>
+        <div class="worlds-grid">
+          <div class="w-card">
+            <div>
+              <h3>🏠 العالم الأول (3D — بيت)</h3>
+              <p>0-1000 خطوة • السرعة 10 ← 15 • مطاردة عنكبوت واضحة وراك، عقبات (نص كاسة، شبكة عنكبوت، فخ كبير)، أكل كثير على الأرض، و40 دودة (اجمع 10 قبل 950).</p>
+            </div>
+            <button class="btn-go" onclick="startWorld(1)">ابدأ العالم الأول</button>
+          </div>
 
-    <!-- شاشة المتجر -->
-    <section id="shopScreen" class="screen">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <h3 style="margin:0; color:#fbbf24;">🛒 متجر السكنات والميزات</h3>
-        <button class="btn-ghost" onclick="goMenu()">⬅️ رجوع للقائمة</button>
-      </div>
-      <div class="shop-grid" id="shopGrid"></div>
-    </section>
+          <div class="w-card">
+            <div>
+              <h3>👞 العالم الثاني (صراصير ونعالات)</h3>
+              <p>1-2000 خطوة • السرعة 12 ← 20 • 40 نعال بالطريق (اجمع 10 للقضاء على ملك الصراصير) وصراصير بأشكال واضحة.</p>
+            </div>
+            <button class="btn-blue" onclick="startWorld(2)">ابدأ العالم الثاني</button>
+          </div>
 
-    <div class="footer-bar">
-      <div class="toast" id="toastMsg">جاهز!</div>
-      <button class="btn-ghost" style="padding:6px 10px; font-size:12px;" onclick="goMenu()">🏠 القائمة</button>
+          <div class="w-card">
+            <div>
+              <h3>🕷️ العالم الثالث (3D — أنت العنكبوت)</h3>
+              <p>1-3000 خطوة • السرعة 16 ← 30 • 3 طرق ونملة هاربة كدامك، ثم أماكن خضراء بنملة خلال ثانيتين، ثم مسارات حمراء ونعال.</p>
+            </div>
+            <button class="btn-go" onclick="startWorld(3)">ابدأ العالم الثالث</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;">
+          <button class="btn-gold" onclick="openShop()">🛒 المتجر</button>
+          <button class="btn-gray" onclick="resetSave()">🗑️ تصفير الحفظ</button>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <!-- شاشة اللعب بملء الشاشة -->
+  <section id="gameScreen" class="screen">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="corner-hud">
+      <div class="hud-food">🍖 الأكل: <span id="hudFood">0</span></div>
+      <div class="hud-speed">⚡ السرعة: <span id="hudSpeed">10</span>/ث</div>
+      <div class="hud-steps">👣 الخطوات: <span id="hudSteps">0</span></div>
+      <div class="hud-hearts">❤️ القلوب: <span id="hudHearts">❤️❤️❤️</span></div>
+      <div id="hudGoalLine" style="color:#fde68a;"></div>
+    </div>
+
+    <div class="top-left-actions">
+      <button class="btn-gray" style="padding:8px 12px; font-size:12px;" onclick="goMenu()">القائمة</button>
+      <button class="btn-gold" style="padding:8px 12px; font-size:12px;" onclick="openShop()">المتجر</button>
+    </div>
+
+    <div class="world-tag" id="worldTag">العالم الأول</div>
+
+    <button class="green-btn" id="greenAntBtn" onclick="tapGreenAnt()">
+      🟢 🐜 دوس على النملة! (<span id="greenSec">2.0</span>s)
+    </button>
+
+    <div class="touch-pad">
+      <div class="pad-group">
+        <button class="pad-btn" onclick="shiftLane(-1)">⬅️ يسار</button>
+        <button class="pad-btn" onclick="shiftLane(1)">يمين ➡️</button>
+      </div>
+      <div class="pad-group">
+        <button class="pad-btn" onpointerdown="doJump()">⬆️ قفز</button>
+        <button class="pad-btn" onpointerdown="doDuck(true)" onpointerup="doDuck(false)" onpointerleave="doDuck(false)">⬇️ تدنك</button>
+      </div>
+    </div>
+
+    <div class="overlay-modal" id="endModal">
+      <div class="modal-box">
+        <h2 id="endTitle">نهاية</h2>
+        <p id="endDesc">وصف</p>
+        <div class="modal-btns">
+          <button class="btn-go" onclick="retryWorld()">إعادة</button>
+          <button class="btn-gold" onclick="openShop()">المتجر</button>
+          <button class="btn-gray" onclick="goMenu()">القائمة</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- شاشة المتجر -->
+  <section id="shopScreen" class="screen">
+    <div class="menu-wrap">
+      <div class="menu-container">
+        <div class="top-bar">
+          <div class="brand">🛒 المتجر — 🍖 <span id="shopFood">0</span></div>
+          <button class="btn-gray" onclick="goMenu()">⬅️ رجوع</button>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </div>
+  </section>
 
   <script>
-    const STORAGE_KEY = "ant_spider_3d_save_v2";
+    const SAVE_KEY = "ant_spider_full_v3";
 
     const SHOP_ITEMS = [
-      { id: "white_ant", name: "نملة بيضاء", price: 10, slot: "ant", desc: "سكن نملة بيضاء أنيق.", color: "#f8fafc", accent: "#94a3b8" },
+      { id: "white_ant", name: "نملة بيضاء", price: 10, slot: "ant", desc: "سكن نملة بيضاء.", color: "#f8fafc", leg: "#cbd5e1" },
       { id: "crown", name: "تاج النملة أو العنكبوت", price: 50, slot: "crown", desc: "تاج ذهبي فوق الشخصية." },
-      { id: "white_spider", name: "عنكبوت أبيض", price: 75, slot: "spider", desc: "سكن عنكبوت أبيض.", color: "#f1f5f9", accent: "#64748b" },
-      { id: "spiderman", name: "عنكبوت سبايدر مان", price: 100, slot: "spider", desc: "سكن سبايدر مان أحمر وأزرق.", color: "#ef4444", accent: "#2563eb" },
-      { id: "ant_suit", name: "قاط للنملة", price: 150, slot: "ant", desc: "قاط رسمي للنملة.", color: "#1e293b", accent: "#f8fafc", suit: true },
-      { id: "spider_suit", name: "قاط للعنكبوت", price: 200, slot: "spider", desc: "قاط رسمي للعنكبوت.", color: "#0f172a", accent: "#e2e8f0", suit: true },
-      { id: "red_ant", name: "النملة الحمراء", price: 250, slot: "ant", desc: "سكن النملة الحمراء.", color: "#ef4444", accent: "#991b1b" },
-      { id: "infinite_hearts", name: "قلوب لا نهائية", price: 300, slot: "hearts", desc: "تعود بنفس النقطة عند الموت بدون مشهد نهاية." }
+      { id: "white_spider", name: "عنكبوت أبيض", price: 75, slot: "spider", desc: "عنكبوت أبيض.", color: "#f8fafc", leg: "#94a3b8" },
+      { id: "spiderman", name: "عنكبوت سبايدر مان", price: 100, slot: "spider", desc: "أحمر وأزرق.", color: "#ef4444", leg: "#2563eb" },
+      { id: "ant_suit", name: "قاط للنملة", price: 150, slot: "ant", desc: "قاط رسمي للنملة.", color: "#1e293b", leg: "#0f172a", suit: true },
+      { id: "spider_suit", name: "قاط للعنكبوت", price: 200, slot: "spider", desc: "قاط رسمي للعنكبوت.", color: "#0f172a", leg: "#334155", suit: true },
+      { id: "red_ant", name: "النملة الحمراء", price: 250, slot: "ant", desc: "نملة حمراء.", color: "#ef4444", leg: "#991b1b" },
+      { id: "infinite_hearts", name: "قلوب لا نهائية", price: 300, slot: "hearts", desc: "ترجع بنفس النقطة فوراً بدون موت." }
     ];
 
     const defaultSave = {
       food: 0,
-      clearedWorld1: false,
-      clearedWorld2: false,
-      clearedWorld3: false,
       owned: [],
       equipped: { ant: null, spider: null, crown: false, hearts: false }
     };
@@ -320,20 +363,17 @@
 
     function loadSave() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return JSON.parse(JSON.stringify(defaultSave));
-        const p = JSON.parse(raw);
+        const d = JSON.parse(raw);
         return {
-          food: Number(p.food) || 0,
-          clearedWorld1: Boolean(p.clearedWorld1),
-          clearedWorld2: Boolean(p.clearedWorld2),
-          clearedWorld3: Boolean(p.clearedWorld3),
-          owned: Array.isArray(p.owned) ? p.owned : [],
+          food: Number(d.food) || 0,
+          owned: Array.isArray(d.owned) ? d.owned : [],
           equipped: {
-            ant: p.equipped?.ant || null,
-            spider: p.equipped?.spider || null,
-            crown: Boolean(p.equipped?.crown),
-            hearts: Boolean(p.equipped?.hearts)
+            ant: d.equipped?.ant || null,
+            spider: d.equipped?.spider || null,
+            crown: Boolean(d.equipped?.crown),
+            hearts: Boolean(d.equipped?.hearts)
           }
         };
       } catch {
@@ -341,19 +381,17 @@
       }
     }
 
-    function persistSave() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
-      updateHeader();
+    function saveData() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      syncBadges();
     }
 
-    function setToast(msg) {
-      document.getElementById("toastMsg").textContent = msg;
-    }
-
-    function updateHeader() {
-      document.getElementById("globalFood").textContent = save.food;
+    function syncBadges() {
+      document.getElementById("menuFood").textContent = save.food;
       document.getElementById("hudFood").textContent = save.food;
-      document.getElementById("globalHearts").textContent = save.equipped.hearts ? "💖 قلوب لا نهائية" : "💔 قلوب عادية";
+      document.getElementById("shopFood").textContent = save.food;
+      const hm = document.getElementById("menuHeartsMode");
+      hm.textContent = save.equipped.hearts ? "💖 قلوب لا نهائية" : "💔 قلوب عادية";
     }
 
     function showScreen(id) {
@@ -363,508 +401,432 @@
 
     function goMenu() {
       game.running = false;
-      game.paused = false;
-      hideGreenTarget();
+      game.modalOpen = false;
+      hideGreen();
       hideModal();
-      renderWorldsMenu();
       showScreen("menuScreen");
     }
 
     function openShop() {
       game.running = false;
-      game.paused = false;
-      hideGreenTarget();
+      game.modalOpen = false;
+      hideGreen();
       hideModal();
-      renderShop();
+      buildShop();
       showScreen("shopScreen");
     }
 
     function resetSave() {
       save = JSON.parse(JSON.stringify(defaultSave));
-      persistSave();
-      renderWorldsMenu();
-      setToast("تم تصفير الحفظ.");
+      saveData();
+      if (document.getElementById("shopScreen").classList.contains("active")) buildShop();
     }
 
-    function renderWorldsMenu() {
-      const w2Unlocked = save.clearedWorld1;
-      const w3Unlocked = save.clearedWorld1 && save.clearedWorld2;
-
-      const grid = document.getElementById("worldsGrid");
-      grid.innerHTML = `
-        <div class="world-card">
-          <div>
-            <h3>🏠 العالم الأول (3D): داخل البيت ${save.clearedWorld1 ? "✅" : ""}</h3>
-            <p>0-1000 خطوة • السرعة 10 ← 15 • مطاردة عنكبوت بالنصف الأول، و40 دودة (اجمع 10 قبل 950) بالنصف الثاني، وأكل مضاعف على الأرض.</p>
-          </div>
-          <button class="btn-primary" onclick="startWorld(1)">ابدأ العالم الأول</button>
-        </div>
-
-        <div class="world-card ${w2Unlocked ? "" : "locked"}">
-          <div>
-            <h3>👞 العالم الثاني: الصراصير والنعالات ${save.clearedWorld2 ? "✅" : w2Unlocked ? "" : "🔒"}</h3>
-            <p>1-2000 خطوة • السرعة 12 ← 20 • 40 نعال بالطريق (اجمع 10 للقضاء على ملك الصراصير) وصراصير أرضية وطائرة.</p>
-          </div>
-          <button class="btn-secondary" ${w2Unlocked ? "" : "disabled"} onclick="startWorld(2)">
-            ${w2Unlocked ? "ابدأ العالم الثاني" : "اختم العالم الأول أولاً 🔒"}
-          </button>
-        </div>
-
-        <div class="world-card ${w3Unlocked ? "" : "locked"}">
-          <div>
-            <h3>🕷️ العالم الثالث (3D): أنت العنكبوت ${save.clearedWorld3 ? "✅" : w3Unlocked ? "" : "🔒"}</h3>
-            <p>1-3000 خطوة • السرعة 16 ← 30 • 3 طرق و3 أثلاث: مطاردة نملة، ثم نملة خضراء خلال ثانيتين، ثم مسارات حمراء ونعال.</p>
-          </div>
-          <button class="btn-primary" ${w3Unlocked ? "" : "disabled"} onclick="startWorld(3)">
-            ${w3Unlocked ? "ابدأ العالم الثالث" : "اختم العالم الثاني أولاً 🔒"}
-          </button>
-        </div>
-      `;
-    }
-
-    function buyItem(id) {
-      const item = SHOP_ITEMS.find(i => i.id === id);
-      if (!item || save.owned.includes(id)) return;
-      if (save.food < item.price) {
-        setToast(`ينقصك ${item.price - save.food} أكل لشراء "${item.name}".`);
-        return;
-      }
-      save.food -= item.price;
+    function buyShopItem(id) {
+      const it = SHOP_ITEMS.find(x => x.id === id);
+      if (!it || save.owned.includes(id) || save.food < it.price) return;
+      save.food -= it.price;
       save.owned.push(id);
-      toggleEquip(id, true);
-      persistSave();
-      renderShop();
-      setToast(`تم شراء وتفعيل "${item.name}"!`);
+      toggleShopEquip(id);
     }
 
-    function toggleEquip(id, silent = false) {
-      const item = SHOP_ITEMS.find(i => i.id === id);
-      if (!item || !save.owned.includes(id)) return;
-      if (item.slot === "ant") save.equipped.ant = save.equipped.ant === id ? null : id;
-      else if (item.slot === "spider") save.equipped.spider = save.equipped.spider === id ? null : id;
-      else if (item.slot === "crown") save.equipped.crown = !save.equipped.crown;
-      else if (item.slot === "hearts") save.equipped.hearts = !save.equipped.hearts;
-
-      persistSave();
-      renderShop();
-      if (!silent) setToast(`تم تحديث "${item.name}".`);
+    function toggleShopEquip(id) {
+      const it = SHOP_ITEMS.find(x => x.id === id);
+      if (!it || !save.owned.includes(id)) return;
+      if (it.slot === "ant") save.equipped.ant = save.equipped.ant === id ? null : id;
+      else if (it.slot === "spider") save.equipped.spider = save.equipped.spider === id ? null : id;
+      else if (it.slot === "crown") save.equipped.crown = !save.equipped.crown;
+      else if (it.slot === "hearts") save.equipped.hearts = !save.equipped.hearts;
+      saveData();
+      buildShop();
     }
 
-    function renderShop() {
-      const grid = document.getElementById("shopGrid");
-      grid.innerHTML = "";
-      for (const item of SHOP_ITEMS) {
-        const owned = save.owned.includes(item.id);
-        let active = false;
-        if (item.slot === "ant") active = save.equipped.ant === item.id;
-        if (item.slot === "spider") active = save.equipped.spider === item.id;
-        if (item.slot === "crown") active = save.equipped.crown;
-        if (item.slot === "hearts") active = save.equipped.hearts;
+    function buildShop() {
+      const g = document.getElementById("shopGrid");
+      g.innerHTML = "";
+      for (const it of SHOP_ITEMS) {
+        const owned = save.owned.includes(it.id);
+        const eq =
+          (it.slot === "ant" && save.equipped.ant === it.id) ||
+          (it.slot === "spider" && save.equipped.spider === it.id) ||
+          (it.slot === "crown" && save.equipped.crown) ||
+          (it.slot === "hearts" && save.equipped.hearts);
 
-        const card = document.createElement("div");
-        card.className = "shop-card";
         let btn = "";
         if (!owned) {
-          const ok = save.food >= item.price;
-          btn = `<button class="btn-primary" ${ok ? "" : "disabled"} onclick="buyItem('${item.id}')">${ok ? "شراء" : "أكل غير كافٍ"}</button>`;
-        } else if (active) {
-          btn = `<button class="btn-active" onclick="toggleEquip('${item.id}')">مفعّل ✅ (إلغاء)</button>`;
+          btn = `<button class="btn-go" ${save.food >= it.price ? "" : "disabled"} onclick="buyShopItem('${it.id}')">${save.food >= it.price ? "شراء" : "أكل غير كافٍ"}</button>`;
+        } else if (eq) {
+          btn = `<button class="btn-purple" onclick="toggleShopEquip('${it.id}')">مفعّل ✅ (إلغاء)</button>`;
         } else {
-          btn = `<button class="btn-secondary" onclick="toggleEquip('${item.id}')">تفعيل</button>`;
+          btn = `<button class="btn-blue" onclick="toggleShopEquip('${it.id}')">تفعيل</button>`;
         }
-        card.innerHTML = `
+
+        const div = document.createElement("div");
+        div.className = "s-card";
+        div.innerHTML = `
           <div>
-            <div class="shop-head">
-              <span>${item.name}</span>
-              <span class="price-tag">🍖 ${item.price}</span>
-            </div>
-            <p class="shop-desc">${item.desc}</p>
+            <div class="s-head"><span>${it.name}</span><span class="s-price">🍖 ${it.price}</span></div>
+            <p class="s-desc">${it.desc}</p>
           </div>
           ${btn}
         `;
-        grid.appendChild(card);
+        g.appendChild(div);
       }
     }
 
-    // --- محرك اللعب 3D ---
+    // --- المحرك والرسوم ---
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
 
     const game = {
       world: 1,
       running: false,
-      paused: false,
+      modalOpen: false,
       steps: 0,
-      stepAcc: 0,
       speed: 10,
+      hearts: 3,
       lane: 1, // 0 يسار، 1 وسط، 2 يمين
       zJump: 0,
       vz: 0,
-      ducking: false,
+      duck: false,
       invuln: 0,
-      items3d: [], // { z, lane, kind: "food"|"worm"|"shoe"|"low"|"thread"|"web"|"roach_g"|"roach_f", heightType: "low"|"mid"|"high", hit: false }
-      spawnDistAcc: 0,
-      wormsSpawned: 0,
-      wormsCollected: 0,
-      shoesSpawned: 0,
-      shoesCollected: 0,
-      // نملة خضراء في الثلث الثاني للعالم الثالث
-      greenActive: false,
+      entities: [], // { kind: "food"|"worm"|"shoe"|"cup"|"net_top"|"trap_big"|"roach_g"|"roach_f", lane, stepPos, mode: "jump"|"duck"|"side", done: false }
+      spawnStepAcc: 0,
+      wormsGot: 0,
+      shoesGot: 0,
+      // ثلث ثاني عالم ثالث: نملة خضراء خلال ثانيتين
+      greenOn: false,
       greenTimer: 0,
-      nextGreenStep: 1200,
-      // مسارات حمراء ونعال في الثلث الثالث للعالم الثالث
+      nextGreen: 1180,
+      // ثلث ثالث عالم ثالث: 3 طرق حمراء ونعال
       redLanes: [],
-      redPhase: "none", // "none" | "warn" | "shoe"
+      redState: "idle", // "idle" | "warn" | "hit"
       redTimer: 0,
-      redCycleTimer: 0
+      redGap: 0
     };
 
     function startWorld(w) {
       game.world = w;
-      resetWorld();
+      initWorldState();
       showScreen("gameScreen");
       game.running = true;
-      setToast("انطلق! الأكل ينحفظ فوراً برصيدك.");
     }
 
-    function restartWorld() {
+    function retryWorld() {
       hideModal();
-      resetWorld();
+      initWorldState();
       game.running = true;
     }
 
-    function resetWorld() {
+    function initWorldState() {
       game.steps = 0;
-      game.stepAcc = 0;
       game.speed = game.world === 1 ? 10 : game.world === 2 ? 12 : 16;
+      game.hearts = 3;
       game.lane = 1;
       game.zJump = 0;
       game.vz = 0;
-      game.ducking = false;
+      game.duck = false;
       game.invuln = 0;
-      game.items3d = [];
-      game.spawnDistAcc = 0;
-      game.wormsSpawned = 0;
-      game.wormsCollected = 0;
-      game.shoesSpawned = 0;
-      game.shoesCollected = 0;
-      game.greenActive = false;
+      game.entities = [];
+      game.spawnStepAcc = 0;
+      game.wormsGot = 0;
+      game.shoesGot = 0;
+      game.greenOn = false;
       game.greenTimer = 0;
-      game.nextGreenStep = 1200;
+      game.nextGreen = 1180;
       game.redLanes = [];
-      game.redPhase = "none";
+      game.redState = "idle";
       game.redTimer = 0;
-      game.redCycleTimer = 0;
-      hideGreenTarget();
-      prepopulateItems();
+      game.redGap = 0;
+      hideGreen();
+
+      // 40 دودة في العالم الأول (520 إلى 940)
+      if (game.world === 1) {
+        for (let i = 0; i < 40; i++) {
+          game.entities.push({ kind: "worm", lane: i % 3, stepPos: 520 + i * 10.5, mode: "none", done: false });
+        }
+      }
+
+      // 40 نعال في العالم الثاني (80 إلى 1920)
+      if (game.world === 2) {
+        for (let i = 0; i < 40; i++) {
+          game.entities.push({ kind: "shoe", lane: (i + 1) % 3, stepPos: 80 + i * 47, mode: "none", done: false });
+        }
+      }
+
+      // أكل أولي مضاعف بكثرة على الأرض
+      for (let s = 12; s <= 48; s += 6) {
+        game.entities.push({ kind: "food", lane: s % 3, stepPos: s, mode: "none", done: false });
+      }
+
       updateHud();
     }
 
-    function prepopulateItems() {
-      // توزيع 40 دودة على النصف الثاني للعالم الأول (خطوات 520 إلى 940)
-      if (game.world === 1) {
-        for (let i = 0; i < 40; i++) {
-          const wormStep = 520 + i * 10.5;
-          game.items3d.push({
-            kind: "worm",
-            lane: i % 3,
-            stepPos: wormStep,
-            heightType: "low",
-            hit: false
-          });
-        }
-      }
-      // توزيع 40 نعال على العالم الثاني (خطوات 80 إلى 1920)
-      if (game.world === 2) {
-        for (let i = 0; i < 40; i++) {
-          const shoeStep = 80 + i * 47;
-          game.items3d.push({
-            kind: "shoe",
-            lane: (i + 1) % 3,
-            stepPos: shoeStep,
-            heightType: "low",
-            hit: false
-          });
-        }
-      }
-    }
-
     function hideModal() {
-      game.paused = false;
+      game.modalOpen = false;
       document.getElementById("endModal").classList.remove("show");
     }
 
-    function showSceneModal(icon, title, desc, isWin) {
+    function showEnd(title, desc) {
       game.running = false;
-      game.paused = true;
-      hideGreenTarget();
-      document.getElementById("modalScene").textContent = icon;
-      const t = document.getElementById("modalTitle");
-      t.textContent = title;
-      t.style.color = isWin ? "#4ade80" : "#fb7185";
-      document.getElementById("modalDesc").textContent = desc;
+      game.modalOpen = true;
+      hideGreen();
+      document.getElementById("endTitle").textContent = title;
+      document.getElementById("endDesc").textContent = desc;
       document.getElementById("endModal").classList.add("show");
     }
 
-    function hideGreenTarget() {
-      game.greenActive = false;
-      document.getElementById("greenTarget").classList.remove("show");
+    function hideGreen() {
+      game.greenOn = false;
+      document.getElementById("greenAntBtn").classList.remove("show");
     }
 
-    function hitGreenAnt() {
-      if (!game.greenActive) return;
-      hideGreenTarget();
+    function tapGreenAnt() {
+      if (!game.greenOn) return;
+      hideGreen();
       game.invuln = 0.6;
-      setToast("دست على النملة الخضراء بوقتها!");
     }
 
-    function moveLane(delta) {
-      if (!game.running || game.paused || game.greenActive) return;
-      game.lane = Math.max(0, Math.min(2, game.lane + delta));
+    function shiftLane(d) {
+      if (!game.running || game.modalOpen || game.greenOn) return;
+      game.lane = Math.max(0, Math.min(2, game.lane + d));
     }
 
-    function triggerJump() {
-      if (!game.running || game.paused || game.greenActive) return;
-      if (game.zJump <= 0.01) {
-        game.vz = 3.2;
-      }
+    function doJump() {
+      if (!game.running || game.modalOpen || game.greenOn) return;
+      if (game.zJump <= 0.02) game.vz = 3.3;
     }
 
-    function setDuck(val) {
-      if (!game.running || game.paused || game.greenActive) return;
-      game.ducking = val;
+    function doDuck(val) {
+      if (!game.running || game.modalOpen || game.greenOn) return;
+      game.duck = val;
     }
 
     window.addEventListener("keydown", (e) => {
       if (!document.getElementById("gameScreen").classList.contains("active")) return;
-      if (e.code === "ArrowLeft" || e.code === "KeyA") { e.preventDefault(); moveLane(-1); }
-      else if (e.code === "ArrowRight" || e.code === "KeyD") { e.preventDefault(); moveLane(1); }
-      else if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") { e.preventDefault(); triggerJump(); }
-      else if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); setDuck(true); }
+      if (e.code === "ArrowLeft" || e.code === "KeyA") { e.preventDefault(); shiftLane(-1); }
+      else if (e.code === "ArrowRight" || e.code === "KeyD") { e.preventDefault(); shiftLane(1); }
+      else if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") { e.preventDefault(); doJump(); }
+      else if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); doDuck(true); }
     });
 
     window.addEventListener("keyup", (e) => {
-      if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
+      if (e.code === "ArrowDown" || e.code === "KeyS") doDuck(false);
     });
 
-    function calcSpeed() {
-      if (game.world === 1) return +(10 + Math.min(1, game.steps / 1000) * 5).toFixed(1); // 10 -> 15
-      if (game.world === 2) return +(12 + Math.min(1, game.steps / 2000) * 8).toFixed(1); // 12 -> 20
-      return +(16 + Math.min(1, game.steps / 3000) * 14).toFixed(1); // 16 -> 30
+    function currentSpeed() {
+      if (game.world === 1) return +(10 + Math.min(1, game.steps / 1000) * 5).toFixed(1);
+      if (game.world === 2) return +(12 + Math.min(1, game.steps / 2000) * 8).toFixed(1);
+      return +(16 + Math.min(1, game.steps / 3000) * 14).toFixed(1);
     }
 
-    function spawnAhead(stepNow) {
-      // مضاعفة كمية الأكل على الأرض في كل العوالم (بعيداً عن الصراصير)
-      const foodLane = Math.floor(Math.random() * 3);
-      game.items3d.push({ kind: "food", lane: foodLane, stepPos: stepNow + 18, heightType: "low", hit: false });
-      game.items3d.push({ kind: "food", lane: (foodLane + 1) % 3, stepPos: stepNow + 22, heightType: "low", hit: false });
+    function spawnRow(atStep) {
+      // مضاعفة الأكل: صفوف أكل متكررة على الأرض
+      const baseLane = Math.floor(Math.random() * 3);
+      game.entities.push({ kind: "food", lane: baseLane, stepPos: atStep + 18, mode: "none", done: false });
+      game.entities.push({ kind: "food", lane: (baseLane + 1) % 3, stepPos: atStep + 22, mode: "none", done: false });
+      game.entities.push({ kind: "food", lane: baseLane, stepPos: atStep + 26, mode: "none", done: false });
 
+      const obsLane = (baseLane + 2) % 3;
       if (game.world === 1) {
-        const obsLane = (foodLane + 2) % 3;
-        const r = Math.random();
-        if (r < 0.34) {
-          game.items3d.push({ kind: "low", lane: obsLane, stepPos: stepNow + 25, heightType: "low", hit: false });
-        } else if (r < 0.67) {
-          game.items3d.push({ kind: "thread", lane: obsLane, stepPos: stepNow + 25, heightType: "mid", hit: false });
+        const pick = Math.floor(Math.random() * 3);
+        if (pick === 0) {
+          // عقبة أرضية = نص كاسة (تتجاوزها بالقفز أو تغيير الطريق)
+          game.entities.push({ kind: "cup", lane: obsLane, stepPos: atStep + 25, mode: "jump", done: false });
+        } else if (pick === 1) {
+          // عقبة فوق = شبكة عنكبوت (تتجاوزها بالتدنك أو تغيير الطريق)
+          game.entities.push({ kind: "net_top", lane: obsLane, stepPos: atStep + 25, mode: "duck", done: false });
         } else {
-          game.items3d.push({ kind: "web", lane: obsLane, stepPos: stepNow + 25, heightType: "high", hit: false });
+          // فخ كبير (بديل القطار: لازم تغير الطريق عنه)
+          game.entities.push({ kind: "trap_big", lane: obsLane, stepPos: atStep + 25, mode: "side", done: false });
         }
       } else if (game.world === 2 && game.steps > 50) {
-        const roachLane = (foodLane + 2) % 3;
         const fly = game.steps > 1000 && Math.random() < 0.45;
-        game.items3d.push({
+        game.entities.push({
           kind: fly ? "roach_f" : "roach_g",
-          lane: roachLane,
-          stepPos: stepNow + 26,
-          heightType: fly ? "mid" : "low",
-          hit: false
+          lane: obsLane,
+          stepPos: atStep + 26,
+          mode: fly ? "duck" : "jump",
+          done: false
         });
       } else if (game.world === 3 && game.steps <= 2000) {
-        const obsLane = (foodLane + 2) % 3;
-        game.items3d.push({
-          kind: Math.random() < 0.5 ? "low" : "thread",
+        game.entities.push({
+          kind: Math.random() < 0.5 ? "cup" : "net_top",
           lane: obsLane,
-          stepPos: stepNow + 24,
-          heightType: Math.random() < 0.5 ? "low" : "mid",
-          hit: false
+          stepPos: atStep + 25,
+          mode: Math.random() < 0.5 ? "jump" : "duck",
+          done: false
         });
       }
     }
 
-    function triggerDeath(code) {
+    function loseHeartOrDie(reasonCode) {
       if (game.invuln > 0) return;
 
       if (save.equipped.hearts) {
-        game.invuln = 1.2;
-        setToast("💖 قلوب لا نهائية مفعّلة! كملت بنفس النقطة بدون مشهد نهاية.");
+        game.invuln = 1.1;
         return;
       }
 
-      if (code === "w1_h1") {
-        showSceneModal("🕷️", "مشهد 3D: العنكبوت أكلك!", "خسرت في النصف الأول من العالم الأول: العنكبوت لحقك وأكلك وسط البيت!", false);
-      } else if (code === "w1_h2") {
-        showSceneModal("👑🕸️", "مشهد 3D: ملك العناكب وعرشه!", "خسرت في النصف الثاني: ملك العناكب ربطك بحباله وعلّقك يم عرشه مع كثير نمل ثانيين!", false);
-      } else if (code === "w2_fail") {
-        showSceneModal("👞🪳", "الصرصور العملاق أكلك!", "ما جمعت 10 نعالات ضمن العالم الثاني: لزمك صرصور عملاق وأكلك!", false);
-      } else if (code === "w3_t1") {
-        showSceneModal("🏥🕷️", "عنكبوت مصاب في المستشفى!", "خسرت في الثلث الأول: انضربت ورحت للمستشفى بمشهد عنكبوت مصاب!", false);
-      } else if (code === "w3_t2") {
-        showSceneModal("🔥🐜", "ما قدرت تهرب!", "خسرت في الثلث الثاني: النمل علّقوك على حديدة وحرقوك، وما قدرت تهرب!", false);
-      } else if (code === "w3_t3") {
-        showSceneModal("🗑️👞", "نهايتك الـ زبالة!", "خسرت في الثلث الثالث: النعال ضربت الطريق الأحمر وانذبيت بالزبالة، نهايتك الـ زبالة!", false);
-      }
-    }
+      game.hearts -= 1;
+      game.invuln = 1.25;
+      updateHud();
 
-    function triggerWin() {
-      if (game.world === 1) {
-        save.clearedWorld1 = true;
-        persistSave();
-        showSceneModal("🏠🎉", "ختمت العالم الأول!", "جمعت الدود ووصلت 1000 خطوة! انفتح لك العالم الثاني.", true);
-      } else if (game.world === 2) {
-        save.clearedWorld2 = true;
-        persistSave();
-        showSceneModal("👞👑", "تم القضاء على ملك الصراصير!", "جمعت 10 نعالات ووصلت 2000 خطوة! نزلت كل النعالات عليه وتم القضاء على ملك الصراصير وانفتح العالم الثالث!", true);
+      if (game.hearts > 0) return;
+
+      if (reasonCode === "w1_h1") {
+        showEnd("مشهد 3D: العنكبوت أكلك!", "خلصت قلوبك الـ 3 في النصف الأول: العنكبوت لحقك وأكلك.");
+      } else if (reasonCode === "w1_h2") {
+        showEnd("مشهد 3D: ملك العناكب وعرشه!", "خلصت قلوبك الـ 3 في النصف الثاني: ملك العناكب ربطك بحباله وعلّقك يم عرشه مع كثير نمل ثانيين.");
+      } else if (reasonCode === "w2_lose") {
+        showEnd("الصرصور العملاق أكلك!", "خلصت قلوبك أو ما جمعت 10 نعالات: لزمك صرصور عملاق وأكلك.");
+      } else if (reasonCode === "w3_p1") {
+        showEnd("عنكبوت مصاب في المستشفى!", "خلصت قلوبك في الثلث الأول: انضربت ورحت للمستشفى بمشهد عنكبوت مصاب.");
+      } else if (reasonCode === "w3_p2") {
+        showEnd("ما قدرت تهرب!", "خلصت قلوبك في الثلث الثاني: النمل علّقوك على حديدة وحرقوك، وما قدرت تهرب.");
       } else {
-        save.clearedWorld3 = true;
-        persistSave();
-        showSceneModal("🕷️🏆", "ختمت العالم الثالث (3D)!", "وصلت 3000 خطوة كعنكبوت وتجاوزت كل الأثلاث بنجاح!", true);
+        showEnd("نهايتك الـ زبالة!", "خلصت قلوبك في الثلث الثالث: النعال ضربت الطريق الأحمر وانذبيت بالزبالة، نهايتك الـ زبالة.");
       }
     }
 
-    function stepGame(dt) {
-      if (!game.running || game.paused) return;
+    function winWorld() {
+      if (game.world === 1) {
+        showEnd("ختمت العالم الأول!", "جمعت الدود ووصلت 1000 خطوة بنجاح!");
+      } else if (game.world === 2) {
+        showEnd("تم القضاء على ملك الصراصير!", "جمعت 10 نعالات ووصلت 2000 خطوة ونزلت كل النعالات عليه!");
+      } else {
+        showEnd("ختمت العالم الثالث (3D)!", "وصلت 3000 خطوة كعنكبوت وتجاوزت كل المراحل!");
+      }
+    }
+
+    function stepSim(dt) {
+      if (!game.running || game.modalOpen) return;
       if (game.invuln > 0) game.invuln = Math.max(0, game.invuln - dt);
 
-      // نملة خضراء خلال ثانيتين في الثلث الثاني للعالم الثالث (1001 - 2000)
-      if (game.greenActive) {
+      if (game.greenOn) {
         game.greenTimer -= dt;
-        document.getElementById("greenTimer").textContent = Math.max(0, game.greenTimer).toFixed(1);
+        document.getElementById("greenSec").textContent = Math.max(0, game.greenTimer).toFixed(1);
         if (game.greenTimer <= 0) {
-          hideGreenTarget();
-          triggerDeath("w3_t2");
+          hideGreen();
+          loseHeartOrDie("w3_p2");
         }
         return;
       }
 
-      game.speed = calcSpeed();
-      const dSteps = game.speed * dt;
-      game.steps += dSteps;
-      game.spawnDistAcc += dSteps;
+      game.speed = currentSpeed();
+      const deltaSteps = game.speed * dt;
+      game.steps += deltaSteps;
+      game.spawnStepAcc += deltaSteps;
 
-      if (game.spawnDistAcc >= 12) {
-        game.spawnDistAcc = 0;
-        spawnAhead(game.steps);
+      if (game.spawnStepAcc >= 11) {
+        game.spawnStepAcc = 0;
+        spawnRow(game.steps);
       }
 
-      // فيزياء القفز بالعمق 3D
       if (game.zJump > 0 || game.vz > 0) {
         game.zJump += game.vz * dt;
-        game.vz -= 9.5 * dt;
+        game.vz -= 9.6 * dt;
         if (game.zJump <= 0) {
           game.zJump = 0;
           game.vz = 0;
         }
       }
 
-      // فحص شروط العالم الأول
       if (game.world === 1) {
-        if (game.steps >= 950 && game.wormsCollected < 10) {
-          triggerDeath("w1_h2");
+        if (game.steps >= 950 && game.wormsGot < 10) {
+          game.hearts = 0;
+          loseHeartOrDie("w1_h2");
           return;
         }
-        if (game.steps >= 1000) {
-          triggerWin();
-          return;
-        }
+        if (game.steps >= 1000) { winWorld(); return; }
       }
 
-      // فحص شروط العالم الثاني (2000 خطوة + 10 نعالات)
       if (game.world === 2 && game.steps >= 2000) {
-        if (game.shoesCollected >= 10) triggerWin();
-        else triggerDeath("w2_fail");
+        if (game.shoesGot >= 10) winWorld();
+        else { game.hearts = 0; loseHeartOrDie("w2_lose"); }
         return;
       }
 
-      // فحص شروط العالم الثالث (3000 خطوة)
       if (game.world === 3) {
-        if (game.steps >= 3000) {
-          triggerWin();
-          return;
-        }
-        // الثلث الثاني (1001 - 2000): نملة خضراء كل 5-10 ثوانٍ تقريباً لمدة ثانيتين
-        if (game.steps > 1000 && game.steps <= 2000 && game.steps >= game.nextGreenStep) {
-          game.nextGreenStep += 140 + Math.random() * 90;
-          game.greenActive = true;
+        if (game.steps >= 3000) { winWorld(); return; }
+
+        if (game.steps > 1000 && game.steps <= 2000 && game.steps >= game.nextGreen) {
+          game.nextGreen += 150 + Math.random() * 80;
+          game.greenOn = true;
           game.greenTimer = 2.0;
-          const el = document.getElementById("greenTarget");
-          el.style.left = `${22 + Math.random() * 56}%`;
-          el.style.top = `${35 + Math.random() * 35}%`;
-          el.classList.add("show");
+          const btn = document.getElementById("greenAntBtn");
+          btn.style.left = `${25 + Math.random() * 50}%`;
+          btn.style.top = `${36 + Math.random() * 30}%`;
+          btn.classList.add("show");
           return;
         }
 
-        // الثلث الثالث (2001 - 3000): 3 طرق يتلون بعضها أحمر ثم ضربة نعال
         if (game.steps > 2000) {
-          if (game.redPhase === "none") {
-            game.redCycleTimer += dt;
-            if (game.redCycleTimer >= 1.1) {
-              game.redCycleTimer = 0;
-              game.redPhase = "warn";
+          if (game.redState === "idle") {
+            game.redGap += dt;
+            if (game.redGap >= 1.1) {
+              game.redGap = 0;
+              game.redState = "warn";
               game.redTimer = 1.6;
-              const l1 = Math.floor(Math.random() * 3);
-              const l2 = (l1 + 1) % 3;
-              game.redLanes = Math.random() < 0.5 ? [l1] : [l1, l2];
+              const a = Math.floor(Math.random() * 3);
+              const b = (a + 1) % 3;
+              game.redLanes = Math.random() < 0.5 ? [a] : [a, b];
             }
-          } else if (game.redPhase === "warn") {
+          } else if (game.redState === "warn") {
             game.redTimer -= dt;
             if (game.redTimer <= 0) {
-              game.redPhase = "shoe";
+              game.redState = "hit";
               game.redTimer = 0.55;
               if (game.redLanes.includes(game.lane) && game.zJump < 0.8) {
-                triggerDeath("w3_t3");
+                loseHeartOrDie("w3_p3");
                 return;
               }
             }
-          } else if (game.redPhase === "shoe") {
+          } else {
             game.redTimer -= dt;
             if (game.redTimer <= 0) {
-              game.redPhase = "none";
+              game.redState = "idle";
               game.redLanes = [];
             }
           }
         }
       }
 
-      // فحص العناصر قرب اللاعب (stepPos قريب من game.steps)
-      for (let i = game.items3d.length - 1; i >= 0; i--) {
-        const it = game.items3d[i];
-        if (it.hit) { game.items3d.splice(i, 1); continue; }
-        const diff = it.stepPos - game.steps;
-        if (diff < -4) { game.items3d.splice(i, 1); continue; }
+      for (let i = game.entities.length - 1; i >= 0; i--) {
+        const en = game.entities[i];
+        if (en.done) { game.entities.splice(i, 1); continue; }
+        const diff = en.stepPos - game.steps;
+        if (diff < -3.5) { game.entities.splice(i, 1); continue; }
 
-        if (Math.abs(diff) < 1.3 && it.lane === game.lane) {
-          if (it.kind === "food") {
-            it.hit = true;
+        if (Math.abs(diff) < 1.25 && en.lane === game.lane) {
+          if (en.kind === "food") {
+            en.done = true;
             save.food += 1;
-            persistSave();
-          } else if (it.kind === "worm") {
-            it.hit = true;
-            game.wormsCollected += 1;
-            setToast(`🐛 دودة: ${game.wormsCollected}/10`);
-          } else if (it.kind === "shoe") {
-            it.hit = true;
-            game.shoesCollected += 1;
-            setToast(`👞 نعال: ${game.shoesCollected}/10`);
+            saveData();
+          } else if (en.kind === "worm") {
+            en.done = true;
+            game.wormsGot += 1;
+          } else if (en.kind === "shoe") {
+            en.done = true;
+            game.shoesGot += 1;
           } else {
-            // عقبة أو صرصور: يتفاداها بالقفز للـ low أو التدنك للـ mid/high
-            const dodged =
-              (it.heightType === "low" && game.zJump > 0.35) ||
-              ((it.heightType === "mid" || it.heightType === "high") && game.ducking);
-            if (!dodged) {
-              it.hit = true;
-              if (game.world === 1) triggerDeath(game.steps <= 500 ? "w1_h1" : "w1_h2");
-              else if (game.world === 2) triggerDeath("w2_fail");
-              else triggerDeath("w3_t1");
+            const passed =
+              (en.mode === "jump" && game.zJump > 0.35) ||
+              (en.mode === "duck" && game.duck);
+            if (!passed) {
+              en.done = true;
+              const code =
+                game.world === 1 ? (game.steps <= 500 ? "w1_h1" : "w1_h2") :
+                game.world === 2 ? "w2_lose" :
+                (game.steps <= 1000 ? "w3_p1" : game.steps <= 2000 ? "w3_p2" : "w3_p3");
+              loseHeartOrDie(code);
               return;
             }
           }
@@ -878,175 +840,338 @@
       document.getElementById("hudSteps").textContent = Math.floor(game.steps);
       document.getElementById("hudSpeed").textContent = game.speed;
       document.getElementById("hudFood").textContent = save.food;
+      document.getElementById("hudHearts").textContent = save.equipped.hearts ? "💖 لا نهائية" : "❤️".repeat(Math.max(0, game.hearts));
 
-      const extra = document.getElementById("hudExtra");
-      const banner = document.getElementById("stageBanner");
+      const goal = document.getElementById("hudGoalLine");
+      const tag = document.getElementById("worldTag");
 
       if (game.world === 1) {
-        extra.textContent = game.steps <= 500 ? "نصف 1: عنكبوت" : `دود: ${game.wormsCollected}/10`;
-        banner.textContent = game.steps <= 500
-          ? "🏠 عالم 1 (3D) • 0-500: العنكبوت يلحقك! اجمع أكل"
-          : "🏠 عالم 1 (3D) • 501-1000: اجمع 10 دودات قبل 950!";
+        goal.textContent = game.steps <= 500 ? "نصف 1: اهرب من العنكبوت" : `🐛 دود: ${game.wormsGot}/10 (قبل 950)`;
+        tag.textContent = "🏠 العالم الأول (3D — بيت)";
       } else if (game.world === 2) {
-        extra.textContent = `نعالات: ${game.shoesCollected}/10`;
-        banner.textContent = `👞 عالم 2 (1-2000): اجمع 10 نعالات للقضاء على ملك الصراصير!`;
+        goal.textContent = `👞 نعالات: ${game.shoesGot}/10`;
+        tag.textContent = "👞 العالم الثاني (صراصير ونعالات)";
       } else {
-        const part = game.steps <= 1000 ? "الثلث 1" : game.steps <= 2000 ? "الثلث 2 (نمل)" : "الثلث 3 (حجر النملة)";
-        extra.textContent = part;
-        if (game.steps <= 1000) banner.textContent = "🕷️ عالم 3 (3D) • الثلث 1: أنت العنكبوت تطارد النملة!";
-        else if (game.steps <= 2000) banner.textContent = "🐜 عالم 3 (3D) • الثلث 2: جاء النمل! دوس على الأخضر خلال ثانيتين";
-        else banner.textContent = "👞 عالم 3 (3D) • الثلث 3: دخلت النملة جحرها! تفادى الأحمر والنعال";
+        goal.textContent = game.steps <= 1000 ? "ثلث 1: طارد النملة" : game.steps <= 2000 ? "ثلث 2: نملة خضراء" : "ثلث 3: تفادى الأحمر";
+        tag.textContent = "🕷️ العالم الثالث (3D — أنت العنكبوت)";
       }
     }
 
-    // إسقاط 3D بسيط وواضح لثلاثة طرق
-    function project3D(lane, distAhead) {
-      const horizonY = 105;
-      const bottomY = canvas.height - 20;
-      const t = Math.max(0, Math.min(1, 1 - distAhead / 34));
-      const p = t * t * 0.85 + t * 0.15;
-      const y = horizonY + (bottomY - horizonY) * p;
-      const spread = 55 + p * 235;
-      const centerX = canvas.width / 2;
-      const x = centerX + (lane - 1) * spread;
-      const scale = 0.35 + p * 1.15;
+    function proj3(lane, dist) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const topY = h * 0.28;
+      const botY = h * 0.94;
+      const t = Math.max(0, Math.min(1, 1 - dist / 34));
+      const p = t * t * 0.82 + t * 0.18;
+      const y = topY + (botY - topY) * p;
+      const spread = Math.min(w * 0.34, 65 + p * (w * 0.28));
+      const x = w / 2 + (lane - 1) * spread;
+      const scale = 0.4 + p * 1.3;
       return { x, y, scale };
     }
 
-    function draw3D() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function drawAntDetailed(x, y, scale, ducking, colorOverride, legOverride, suit, crown) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale * (ducking ? 0.62 : 1));
 
-      // سماء / خلفية حسب العالم
-      ctx.fillStyle = game.world === 1 ? "#111b2e" : game.world === 2 ? "#161925" : "#1b1412";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const bodyCol = colorOverride || "#ea580c";
+      const legCol = legOverride || "#7c2d12";
 
-      // رسم 3 طرق 3D متقاربة نحو الأفق
-      const topL = canvas.width / 2 - 95;
-      const topR = canvas.width / 2 + 95;
-      const botL = canvas.width / 2 - 360;
-      const botR = canvas.width / 2 + 360;
-      const topY = 105;
-      const botY = canvas.height - 15;
+      // 6 أرجل مفصلية واضحة
+      ctx.strokeStyle = legCol;
+      ctx.lineWidth = 3;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 9, -6);
+        ctx.lineTo(i * 14 - 4, 6);
+        ctx.lineTo(i * 18 - 6, 15);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(i * 9, -6);
+        ctx.lineTo(i * 14 + 4, 6);
+        ctx.lineTo(i * 18 + 6, 15);
+        ctx.stroke();
+      }
+
+      // البطن والصدر والرأس
+      ctx.fillStyle = bodyCol;
+      ctx.beginPath();
+      ctx.ellipse(-15, -11, 12, 9, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(0, -10, 8, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(13, -12, 8, 7, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (suit) {
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(-18, -17, 26, 9);
+      }
+
+      // قرون استشعار
+      ctx.strokeStyle = bodyCol;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(18, -16);
+      ctx.lineTo(26, -25);
+      ctx.moveTo(19, -12);
+      ctx.lineTo(28, -16);
+      ctx.stroke();
+
+      // عين
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(16, -14, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (crown) {
+        ctx.font = "16px sans-serif";
+        ctx.fillText("👑", 6, -24);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSpiderDetailed(x, y, scale, colorOverride, legOverride, suit, crown) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const spCol = colorOverride || "#312e81";
+      const legCol = legOverride || "#a5b4fc";
+
+      // 8 أرجل عنكبوت
+      ctx.strokeStyle = legCol;
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        const ang = -0.6 + i * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -10);
+        ctx.lineTo(-22 - i * 2, -18 + i * 9);
+        ctx.lineTo(-28 - i * 2, 4 + i * 4);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(6, -10);
+        ctx.lineTo(22 + i * 2, -18 + i * 9);
+        ctx.lineTo(28 + i * 2, 4 + i * 4);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = spCol;
+      ctx.beginPath();
+      ctx.ellipse(0, -12, 16, 13, 0, 0, Math.PI * 2);
+      ctx.arc(0, -24, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (suit) {
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(-13, -18, 26, 9);
+      }
+
+      ctx.fillStyle = "#ffedd5";
+      ctx.beginPath();
+      ctx.arc(-3.5, -26, 2.5, 0, Math.PI * 2);
+      ctx.arc(3.5, -26, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (crown) {
+        ctx.font = "16px sans-serif";
+        ctx.fillText("👑", -9, -35);
+      }
+
+      ctx.restore();
+    }
+
+    function drawRoachDetailed(x, y, scale, flying) {
+      ctx.save();
+      ctx.translate(x, y - (flying ? 26 : 0));
+      ctx.scale(scale, scale);
+
+      ctx.strokeStyle = "#451a03";
+      ctx.lineWidth = 2.5;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 8, -6);
+        ctx.lineTo(i * 12, 6);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#7c2d12";
+      ctx.beginPath();
+      ctx.ellipse(0, -9, 17, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (flying) {
+        ctx.fillStyle = "rgba(254, 240, 138, 0.75)";
+        ctx.beginPath();
+        ctx.ellipse(-4, -18, 12, 5, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(4, -18, 12, 5, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawObstacleShape(kind, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      if (kind === "cup") {
+        // نص كاسة على الأرض واضحة وكبيرة
+        ctx.fillStyle = "rgba(186, 230, 253, 0.78)";
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-14, -22);
+        ctx.lineTo(14, -22);
+        ctx.lineTo(10, 0);
+        ctx.lineTo(-10, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (kind === "net_top") {
+        // شبكة عنكبوت معلقة فوق (تدنك حتى تمر تحتها)
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(-18, -42, 36, 22);
+        ctx.beginPath();
+        ctx.moveTo(-18, -42); ctx.lineTo(18, -20);
+        ctx.moveTo(18, -42); ctx.lineTo(-18, -20);
+        ctx.moveTo(0, -42); ctx.lineTo(0, -20);
+        ctx.stroke();
+      } else if (kind === "trap_big") {
+        // شبكة/فخ كبير (بديل القطار: غيّر الطريق)
+        ctx.fillStyle = "rgba(226, 232, 240, 0.25)";
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-20, -44, 40, 44);
+        for (let g = -12; g <= 12; g += 12) {
+          ctx.beginPath();
+          ctx.moveTo(g, -44); ctx.lineTo(g, 0);
+          ctx.moveTo(-20, -22 + g * 0.5); ctx.lineTo(20, -22 + g * 0.5);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function renderFrame() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // أرضية البيت / الغرفة بملء الشاشة
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.28);
+      skyGrad.addColorStop(0, "#090f1d");
+      skyGrad.addColorStop(1, "#1a2740");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h * 0.28);
+
+      ctx.fillStyle = "#141d2e";
+      ctx.fillRect(0, h * 0.28, w, h * 0.72);
+
+      // 3 مسارات بعمق 3D
+      const topY = h * 0.28;
+      const botY = h * 0.94;
+      const topL = w / 2 - Math.min(w * 0.14, 110);
+      const topR = w / 2 + Math.min(w * 0.14, 110);
+      const botL = w / 2 - Math.min(w * 0.48, 430);
+      const botR = w / 2 + Math.min(w * 0.48, 430);
 
       for (let l = 0; l < 3; l++) {
-        const x0a = topL + ((topR - topL) / 3) * l;
-        const x0b = topL + ((topR - topL) / 3) * (l + 1);
-        const x1a = botL + ((botR - botL) / 3) * l;
-        const x1b = botL + ((botR - botL) / 3) * (l + 1);
+        const a0 = topL + ((topR - topL) / 3) * l;
+        const a1 = topL + ((topR - topL) / 3) * (l + 1);
+        const b0 = botL + ((botR - botL) / 3) * l;
+        const b1 = botL + ((botR - botL) / 3) * (l + 1);
 
-        let fill = l === 1 ? "#1e293b" : "#243044";
+        let col = l === 1 ? "#243249" : "#1d283b";
         if (game.world === 3 && game.steps > 2000 && game.redLanes.includes(l)) {
-          fill = game.redPhase === "shoe" ? "rgba(239,68,68,0.85)" : "rgba(239,68,68,0.42)";
+          col = game.redState === "hit" ? "rgba(239,68,68,0.85)" : "rgba(239,68,68,0.42)";
         }
 
-        ctx.fillStyle = fill;
+        ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.moveTo(x0a, topY);
-        ctx.lineTo(x0b, topY);
-        ctx.lineTo(x1b, botY);
-        ctx.lineTo(x1a, botY);
+        ctx.moveTo(a0, topY);
+        ctx.lineTo(a1, topY);
+        ctx.lineTo(b1, botY);
+        ctx.lineTo(b0, botY);
         ctx.closePath();
         ctx.fill();
 
-        ctx.strokeStyle = "#475569";
+        ctx.strokeStyle = "#64748b";
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        if (game.world === 3 && game.steps > 2000 && game.redPhase === "shoe" && game.redLanes.includes(l)) {
-          ctx.font = "44px sans-serif";
-          ctx.fillText("👞", (x1a + x1b) / 2 - 22, botY - 45);
+        if (game.world === 3 && game.steps > 2000 && game.redState === "hit" && game.redLanes.includes(l)) {
+          ctx.font = "46px sans-serif";
+          ctx.fillText("👞", (b0 + b1) / 2 - 23, botY - 50);
         }
       }
 
-      // النملة الهاربة أمامك في العالم الثالث
-      if (game.world === 3 && game.steps <= 2000) {
-        const antAhead = project3D((game.lane + 1) % 3, 12);
-        ctx.font = `${Math.round(24 * antAhead.scale)}px sans-serif`;
-        ctx.fillText("🐜", antAhead.x - 10, antAhead.y);
+      // في العالم الأول: العنكبوت يبين بوضوح وراك من البداية
+      if (game.world === 1) {
+        const sp = SHOP_ITEMS.find(x => x.id === save.equipped.spider);
+        drawSpiderDetailed(w * 0.14, botY - 12, 1.35, sp?.color, sp?.leg, sp?.suit, save.equipped.crown);
       }
 
-      // رسم العناصر والأكل والنعالات والدود والصراصير من الأبعد للأقرب
-      const visible = game.items3d
-        .filter(it => it.stepPos >= game.steps - 1 && it.stepPos <= game.steps + 34 && !it.hit)
+      // في العالم الثالث: النملة الهاربة تبين كدامك
+      if (game.world === 3 && game.steps <= 2000) {
+        const ahead = proj3((game.lane + 1) % 3, 10);
+        const ant = SHOP_ITEMS.find(x => x.id === save.equipped.ant);
+        drawAntDetailed(ahead.x, ahead.y, ahead.scale * 1.1, false, ant?.color, ant?.leg, ant?.suit, save.equipped.crown);
+      }
+
+      // العناصر والأكل والنعالات والدود والعقبات
+      const list = game.entities
+        .filter(e => !e.done && e.stepPos >= game.steps - 1 && e.stepPos <= game.steps + 34)
         .sort((a, b) => b.stepPos - a.stepPos);
 
-      for (const it of visible) {
-        const pr = project3D(it.lane, it.stepPos - game.steps);
-        const yOff = it.heightType === "mid" ? -18 * pr.scale : it.heightType === "high" ? -30 * pr.scale : 0;
-        const size = Math.max(12, Math.round(24 * pr.scale));
-        ctx.font = `${size}px sans-serif`;
-
-        let glyph = "🍖";
-        if (it.kind === "worm") glyph = "🐛";
-        else if (it.kind === "shoe") glyph = "👞";
-        else if (it.kind === "low") glyph = "🧱";
-        else if (it.kind === "thread") glyph = "🕸️";
-        else if (it.kind === "web") glyph = "🚧";
-        else if (it.kind === "roach_g") glyph = "🪲";
-        else if (it.kind === "roach_f") glyph = "🐝";
-
-        ctx.fillText(glyph, pr.x - size / 2, pr.y + yOff);
-      }
-
-      // رسم شخصية اللاعب في أسفل الطريق المختار
-      const pPr = project3D(game.lane, 1.5);
-      const jumpLift = game.zJump * 55;
-      const duckSquash = game.ducking ? 0.65 : 1;
-      const px = pPr.x;
-      const py = pPr.y - jumpLift;
-
-      const blink = game.invuln > 0 && Math.floor(game.invuln * 16) % 2 === 0;
-      if (!blink) {
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.scale(1.25, 1.25 * duckSquash);
-
-        const isSpiderPlayer = game.world === 3;
-        if (isSpiderPlayer) {
-          const sp = SHOP_ITEMS.find(s => s.id === save.equipped.spider);
-          ctx.fillStyle = sp ? sp.color : "#312e81";
-          ctx.beginPath();
-          ctx.arc(0, -14, 15, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = sp ? sp.accent : "#a5b4fc";
-          ctx.lineWidth = 2.5;
-          for (let l = -1; l <= 1; l++) {
-            ctx.beginPath();
-            ctx.moveTo(-7, -14 + l * 5);
-            ctx.lineTo(-20, -14 + l * 9);
-            ctx.moveTo(7, -14 + l * 5);
-            ctx.lineTo(20, -14 + l * 9);
-            ctx.stroke();
-          }
-          if (save.equipped.crown) { ctx.font = "14px sans-serif"; ctx.fillText("👑", -8, -32); }
+      for (const e of list) {
+        const p = proj3(e.lane, e.stepPos - game.steps);
+        if (e.kind === "cup" || e.kind === "net_top" || e.kind === "trap_big") {
+          drawObstacleShape(e.kind, p.x, p.y, p.scale * 1.25);
+        } else if (e.kind === "roach_g" || e.kind === "roach_f") {
+          drawRoachDetailed(p.x, p.y, p.scale * 1.25, e.kind === "roach_f");
         } else {
-          const ant = SHOP_ITEMS.find(s => s.id === save.equipped.ant);
-          ctx.fillStyle = ant ? ant.color : "#ea580c";
-          ctx.beginPath();
-          ctx.ellipse(0, -12, 11, 13, 0, 0, Math.PI * 2);
-          ctx.fill();
-          if (ant?.suit) {
-            ctx.fillStyle = "#0f172a";
-            ctx.fillRect(-10, -18, 20, 10);
-          }
-          if (save.equipped.crown) { ctx.font = "14px sans-serif"; ctx.fillText("👑", -8, -28); }
+          const sz = Math.max(16, Math.round(28 * p.scale));
+          ctx.font = `${sz}px sans-serif`;
+          const icon = e.kind === "food" ? "🍖" : e.kind === "worm" ? "🐛" : "👞";
+          ctx.fillText(icon, p.x - sz / 2, p.y - 4);
         }
-        ctx.restore();
+      }
+
+      // شخصية اللاعب (نملة في 1 و 2، عنكبوت في 3)
+      const me = proj3(game.lane, 1.5);
+      const lift = game.zJump * (h * 0.16);
+      const blink = game.invuln > 0 && Math.floor(game.invuln * 16) % 2 === 0;
+
+      if (!blink) {
+        if (game.world === 3) {
+          const sp = SHOP_ITEMS.find(x => x.id === save.equipped.spider);
+          drawSpiderDetailed(me.x, me.y - lift, 1.45, sp?.color, sp?.leg, sp?.suit, save.equipped.crown);
+        } else {
+          const ant = SHOP_ITEMS.find(x => x.id === save.equipped.ant);
+          drawAntDetailed(me.x, me.y - lift, 1.55, game.duck, ant?.color, ant?.leg, ant?.suit, save.equipped.crown);
+        }
       }
     }
 
-    let last = performance.now();
-    function tick(now) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      stepGame(dt);
-      draw3D();
-      requestAnimationFrame(tick);
+    let prevNow = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - prevNow) / 1000);
+      prevNow = now;
+      stepSim(dt);
+      renderFrame();
+      requestAnimationFrame(loop);
     }
 
-    updateHeader();
-    renderWorldsMenu();
-    requestAnimationFrame(tick);
+    syncBadges();
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
+ 
